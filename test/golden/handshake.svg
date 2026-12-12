@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="476" height="188" viewBox="0 0 476 188" font-family="Arial, Helvetica, sans-serif">
+<defs>
+<pattern id="tp-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+<rect x="0" y="0" width="6" height="6" fill="#f1f2f5"/>
+<line x1="0" y1="0" x2="0" y2="6" stroke="#9aa2b1" stroke-width="1.2"/>
+</pattern>
+<marker id="tp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#1d2330"/>
+</marker>
+<marker id="tp-arrow-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M10 0L0 5L10 10Z" fill="#1d2330"/>
+</marker>
+</defs>
+<rect x="0" y="0" width="476" height="188" fill="#ffffff"/>
+<text x="10" y="25" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#1d2330">Valid/Ready handshake</text>
+<g transform="translate(0 66)">
+<g class="tp-names">
+<text x="16" y="18" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1d2330">clk</text>
+<text x="16" y="46" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1d2330">valid</text>
+<text x="16" y="74" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1d2330">ready</text>
+<text x="16" y="102" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1d2330">data</text>
+</g>
+</g>
+<g transform="translate(66 36)">
+<g>
+<g class="tp-ruler">
+<rect x="0" y="0" width="400" height="30" fill="#ffffff"/>
+<path d="M0 30L0 22M24 30L24 26M48 30L48 22M72 30L72 26M96 30L96 22M120 30L120 26M144 30L144 22M168 30L168 26M192 30L192 22M216 30L216 26M240 30L240 22M264 30L264 26M304 30L304 22M328 30L328 26M352 30L352 22M376 30L376 26M400 30L400 22" stroke="#5b6475" stroke-width="1" fill="none"/>
+<line x1="0" y1="29.5" x2="400" y2="29.5" stroke="#5b6475" stroke-width="1"/>
+<text x="2" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#5b6475" text-anchor="start">0 ns</text>
+<text x="48" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#5b6475" text-anchor="middle">10</text>
+<text x="96" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#5b6475" text-anchor="middle">20</text>
+<text x="144" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#5b6475" text-anchor="middle">30</text>
+<text x="192" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#5b6475" text-anchor="middle">40</text>
+<text x="240" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#5b6475" text-anchor="middle">50</text>
+<text x="306" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#5b6475" text-anchor="start">560</text>
+<text x="352" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#5b6475" text-anchor="middle">570</text>
+<text x="400" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#5b6475" text-anchor="end">580</text>
+</g>
+<g class="tp-ruler-gaps">
+<g>
+<rect x="288" y="17" width="16" height="13" fill="#ffffff"/>
+<path d="M291.2 30L296.8 18M295.2 30L300.8 18" stroke="#5b6475" stroke-width="1.2" fill="none"/>
+<text x="296" y="8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9" font-style="italic" fill="#5b6475">idle</text>
+</g>
+</g>
+<g class="tp-ann-ruler"/>
+</g>
+</g>
+<g transform="translate(66 66)">
+<g class="tp-body">
+<g class="tp-grid">
+<path d="M24 0L24 112M72 0L72 112M120 0L120 112M168 0L168 112M216 0L216 112M264 0L264 112M328 0L328 112M376 0L376 112" stroke="#eef0f4" stroke-width="1" fill="none"/>
+<path d="M0 0L0 112M48 0L48 112M96 0L96 112M144 0L144 112M192 0L192 112M240 0L240 112M304 0L304 112M352 0L352 112M400 0L400 112" stroke="#dfe3ea" stroke-width="1" fill="none"/>
+</g>
+<g class="tp-ann-back"/>
+<g class="tp-wave tp-bit" data-id="s1">
+<path d="M0 6L24 6M24 22L48 22M24 6L24 22M48 6L72 6M48 22L48 6M72 22L96 22M72 6L72 22M96 6L120 6M96 22L96 6M120 22L144 22M120 6L120 22M144 6L168 6M144 22L144 6M168 22L192 22M168 6L168 22M192 6L216 6M192 22L192 6M216 22L240 22M216 6L216 22M240 6L264 6M240 22L240 6M264 22L304 22M264 6L264 22M304 6L328 6M304 22L304 6M328 22L352 22M328 6L328 22M352 6L376 6M352 22L352 6M376 22L400 22M376 6L376 22" stroke="#222222" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M44.5 17L48 11L51.5 17ZM92.5 17L96 11L99.5 17ZM140.5 17L144 11L147.5 17ZM188.5 17L192 11L195.5 17ZM236.5 17L240 11L243.5 17ZM300.5 17L304 11L307.5 17ZM348.5 17L352 11L355.5 17Z" fill="#222222" stroke="none"/>
+</g>
+<g class="tp-wave tp-bit" data-id="s2">
+<path d="M0 50L103.2 50M103.2 34L247.2 34M103.2 50L103.2 34M247.2 50L400 50M247.2 34L247.2 50" stroke="#2a6fdb" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g class="tp-wave tp-bit" data-id="s3">
+<path d="M0 78L192 78M192 62L240 62M192 78L192 62M240 78L400 78M240 62L240 78" stroke="#27ae60" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g class="tp-wave tp-bus" data-id="s4">
+<path d="M0 98L0 90L92 90L96 98L92 106L0 106Z" fill="url(#tp-hatch)" stroke="#9aa2b1" stroke-width="1"/>
+<g>
+<path d="M96 98L100 90L236 90L240 98L236 106L100 106Z" fill="#ebddf0" stroke="#8e44ad" stroke-width="1.2"/>
+<text x="168" y="102.32" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" fill="#1d2330">A5</text>
+<title>A5</title>
+</g>
+<path d="M240 98L244 90L400 90L400 98L400 106L244 106Z" fill="url(#tp-hatch)" stroke="#9aa2b1" stroke-width="1"/>
+</g>
+<g class="tp-gaps">
+<g class="tp-gap" data-gap="g1">
+<rect x="288" y="0" width="16" height="112" fill="#ffffff"/>
+<path d="M291.2 25L296.8 3M295.2 25L300.8 3M291.2 53L296.8 31M295.2 53L300.8 31M291.2 81L296.8 59M295.2 81L300.8 59M291.2 109L296.8 87M295.2 109L300.8 87" stroke="#5b6475" stroke-width="1.2" fill="none"/>
+<title>Gap: idle (skips 100 ticks)</title>
+</g>
+</g>
+<g class="tp-ann-front"/>
+</g>
+</g>
+</svg>

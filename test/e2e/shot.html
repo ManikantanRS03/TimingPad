@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Dev helper for screenshots: shot.html?ex=dac&theme=dark&sel=s3 (needs --allow-file-access-from-files) -->
+<html><head><meta charset="utf-8"><style>body{margin:0}iframe{border:0;width:100vw;height:100vh}</style></head>
+<body><iframe id="f" src="../../index.html?fresh"></iframe>
+<script>
+const q = new URLSearchParams(location.search);
+const f = document.getElementById('f');
+f.addEventListener('load', () => setTimeout(() => {
+  const w = f.contentWindow;
+  const x = new XMLHttpRequest();
+  x.open('GET', '../../examples/' + (q.get('ex') || 'handshake') + '.timingpad.json', false);
+  x.send();
+  w.TP.app.openText(x.responseText, 'example');
+  if (q.get('theme')) w.TP.app.store.setView({ theme: q.get('theme') });
+  if (q.get('sel')) { w.TP.app.ui.selectedSignals = [q.get('sel')]; }
+  if (q.get('text')) w.TP.app.setTextScale(+q.get('text'));
+  if (q.get('ui')) w.TP.app.setUiScale(+q.get('ui'));
+  if (q.get('dialog')) w.TP.dialogs[q.get('dialog')]();
+  if (q.get('csv')) { let c = 'time [us], vout [V]\n'; for (let i = 0; i <= 400; i++) c += (i / 10) + ', ' + (1.65 + 1.2 * Math.sin(i / 9) * Math.exp(-i / 300)).toFixed(4) + '\n'; w.TP.dialogs.importDialog({ csv: c, name: 'scope.csv' }); }
+  if (q.get('eq')) { w.TP.dialogs.addClock(); const dd = w.document.querySelector('dialog[open]'); [...dd.querySelectorAll('[role=tab]')].find((b) => b.textContent === 'Analog').click(); const sel = [...dd.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'expr')); sel.value = 'expr'; sel.dispatchEvent(new w.Event('change')); const ex = dd.querySelector('input.mono'); ex.value = q.get('eq'); ex.dispatchEvent(new w.Event('input')); }
+  w.TP.app.render();
+  setTimeout(() => w.document.getElementById('toasts').replaceChildren(), 30);
+}, 100));
+</script></body></html>

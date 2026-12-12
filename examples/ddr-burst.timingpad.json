@@ -1,0 +1,175 @@
+{
+  "format": "timingpad",
+  "version": 1,
+  "meta": {
+    "title": "DDR write burst (BL4)",
+    "description": "Data on both DQS edges; a gap hides the idle time before the next command."
+  },
+  "time": {
+    "unit": "ns",
+    "start": 0,
+    "step": 1.25,
+    "ticks": 32
+  },
+  "signals": [
+    {
+      "id": "s1",
+      "name": "ck",
+      "kind": "clock",
+      "width": 1,
+      "color": "#222222",
+      "gen": {
+        "type": "clock",
+        "period": 2.5,
+        "periodUnit": "ns",
+        "duty": 0.5,
+        "initial": "1",
+        "phase": 0,
+        "startTick": 0,
+        "stopTick": null,
+        "idle": "0"
+      },
+      "props": {
+        "edgeArrows": "posedge"
+      },
+      "values": []
+    },
+    {
+      "id": "s2",
+      "name": "cmd",
+      "kind": "bus",
+      "width": 3,
+      "radix": "label",
+      "color": "#d35400",
+      "values": [
+        [
+          0,
+          "NOP"
+        ],
+        [
+          2,
+          "WR"
+        ],
+        [
+          4,
+          "NOP"
+        ],
+        [
+          26,
+          "RD"
+        ],
+        [
+          28,
+          "NOP"
+        ]
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "dqs",
+      "kind": "bit",
+      "width": 1,
+      "color": "#16a085",
+      "values": [
+        [
+          0,
+          "z"
+        ],
+        [
+          6,
+          "0"
+        ],
+        [
+          8,
+          "1"
+        ],
+        [
+          9,
+          "0"
+        ],
+        [
+          10,
+          "1"
+        ],
+        [
+          11,
+          "0"
+        ],
+        [
+          12,
+          "z"
+        ]
+      ],
+      "group": "grp1"
+    },
+    {
+      "id": "s4",
+      "name": "dq[7:0]",
+      "kind": "bus",
+      "width": 8,
+      "radix": "hex",
+      "color": "#8e44ad",
+      "values": [
+        [
+          0,
+          "z"
+        ],
+        [
+          8,
+          "D0"
+        ],
+        [
+          9,
+          "D1"
+        ],
+        [
+          10,
+          "D2"
+        ],
+        [
+          11,
+          "D3"
+        ],
+        [
+          12,
+          "z"
+        ]
+      ],
+      "group": "grp1"
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp1",
+      "name": "data strobe",
+      "collapsed": false,
+      "color": null
+    }
+  ],
+  "gaps": [
+    {
+      "id": "g1",
+      "tick": 18,
+      "span": 200,
+      "label": "idle"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "a1",
+      "type": "region",
+      "from": 8,
+      "to": 12,
+      "label": "burst",
+      "color": "#d6f5e3"
+    }
+  ],
+  "view": {
+    "tickWidth": 24,
+    "rowHeight": 28,
+    "gapWidth": 16,
+    "showGrid": true,
+    "showTimeAxis": true,
+    "theme": "light"
+  }
+}

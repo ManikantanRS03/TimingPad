@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Real-time performance check (§3.4, AC-10.2). Headless virtual time freezes
+     performance.now(), so the page logs PERF markers to the console and
+     tools/perf.sh computes wall-clock durations from Chrome's log timestamps. -->
+<html><head><meta charset="utf-8"></head><body>
+<pre id="result">running</pre>
+<iframe id="f" src="../../index.html?fresh" style="width:1400px;height:800px;border:0"></iframe>
+<script>
+const f = document.getElementById('f');
+f.addEventListener('load', () => setTimeout(async () => {
+  const w = f.contentWindow, TP = w.TP, M = TP.model, app = TP.app;
+  const out = {};
+  const perf = M.createDocument({ time: { unit: 'ns', start: 0, step: 1, ticks: 2000 } });
+  for (let i = 0; i < 100; i++) perf.signals.push(M.createSignal(perf, { kind: i % 2 ? 'bit' : 'bus', values: Array.from({ length: 200 }, (_, k) => [k * 10, i % 2 ? String(k % 2) : 'V' + k]) }));
+  app.store.load(M.normalize(perf));
+  app.render(); // warm up
+  for (let i = 0; i < 5; i++) { console.log('PERF render-begin'); app.render(); console.log('PERF render-end'); }
+  const big = M.createDocument({ time: { unit: 'ns', start: 0, step: 1, ticks: 500 } });
+  for (let i = 0; i < 100; i++) big.signals.push(M.createSignal(big, { kind: i % 3 ? 'bit' : 'bus', values: Array.from({ length: 50 }, (_, k) => [k * 10, i % 3 ? String(k % 2) : 'D' + k]) }));
+  M.normalize(big);
+  console.log('PERF png-begin');
+  const r = TP.imageExport.svgFor(big, {});
+  const blob = await TP.imageExport.rasterize(TP.imageExport.svgString(r), r.width, r.height, 2, 'image/png');
+  console.log('PERF png-end');
+  out.png_bytes = blob.size;
+  document.getElementById('result').textContent = JSON.stringify(out);
+}, 200));
+</script></body></html>

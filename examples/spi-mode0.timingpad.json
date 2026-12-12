@@ -1,0 +1,25 @@
+{
+  "format": "timingpad",
+  "version": 1,
+  "meta": { "title": "SPI mode 0 — one byte (0xB2)", "description": "CPOL=0, CPHA=0: data changes on the falling edge, sampled on the rising edge." },
+  "time": { "unit": "ns", "start": 0, "step": 5, "ticks": 44 },
+  "signals": [
+    { "id": "s1", "name": "cs_n", "kind": "bit", "width": 1, "color": "#c0392b", "props": { "activeLow": true }, "values": [[0, "1"], [2, "0"], [38, "1"]] },
+    { "id": "s2", "name": "sclk", "kind": "clock", "width": 1, "color": "#222222",
+      "gen": { "type": "clock", "period": 20, "periodUnit": "ns", "duty": 0.5, "initial": "0", "phase": 0, "startTick": 4, "stopTick": 36, "idle": "0" },
+      "props": { "edgeArrows": "posedge" }, "values": [] },
+    { "id": "s3", "name": "mosi", "kind": "bit", "width": 1, "color": "#2a6fdb", "props": { "snap": "negedge", "snapRef": "s2", "delay": 0.4 },
+      "values": [[0, "z"], [3, "1"], [8, "0"], [12, "1"], [20, "0"], [28, "1"], [32, "0"], [38, "z"]] },
+    { "id": "s4", "name": "miso", "kind": "bit", "width": 1, "color": "#27ae60", "props": { "snap": "negedge", "snapRef": "s2", "delay": 0.6 },
+      "values": [[0, "z"], [3, "0"], [12, "1"], [16, "0"], [24, "1"], [38, "z"]] },
+    { "id": "s5", "name": "byte", "kind": "bus", "width": 8, "radix": "hex", "color": "#8e44ad", "props": { "valueFormat": "0x{v}" },
+      "values": [[0, "x"], [4, "B2"], [36, "x"]] }
+  ],
+  "groups": [],
+  "gaps": [],
+  "annotations": [
+    { "id": "a1", "type": "marker", "tick": 6, "label": "sample", "color": "#888888" },
+    { "id": "a2", "type": "region", "from": 2, "to": 4, "label": "tLEAD", "color": "#ffe08a" }
+  ],
+  "view": { "tickWidth": 22, "rowHeight": 28, "gapWidth": 16, "showGrid": true, "showTimeAxis": true, "theme": "light" }
+}

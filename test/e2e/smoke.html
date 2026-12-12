@@ -1,0 +1,311 @@
+<!doctype html>
+<!--
+  Zero-dependency UI smoke test (§15.2). Loads index.html in an iframe,
+  drives it with synthetic pointer/keyboard events and checks the document
+  through TP.app.store.doc. Run headless:
+    chromium --headless --allow-file-access-from-files --virtual-time-budget=20000 \
+      --dump-dom file:///…/test/e2e/smoke.html
+  The result is written into <pre id="result"> as JSON.
+-->
+<html><head><meta charset="utf-8"><title>TimingPad smoke</title></head>
+<body>
+<pre id="result">running</pre>
+<iframe id="f" src="../../index.html?fresh" style="width:1400px;height:800px;border:0"></iframe>
+<script>
+const results = [];
+const ok = (name, cond, info) => { results.push({ name, pass: !!cond, info: info === undefined ? '' : String(info) }); document.getElementById('result').textContent = 'running after: ' + name; };
+window.addEventListener('error', (e) => { document.getElementById('result').textContent += '\nERROR ' + e.message; });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const frame = document.getElementById('f');
+
+async function main() {
+  await new Promise((r) => frame.addEventListener('load', r));
+  const w = frame.contentWindow, d = w.document, TP = w.TP;
+  await sleep(100);
+  const app = TP.app, store = app.store, M = TP.model;
+  const wrap = d.getElementById('canvas-wrap');
+  const rect = () => wrap.getBoundingClientRect();
+  const at = (sigId, tick) => {
+    const lay = app.layout, row = lay.rowOf(sigId), r = rect();
+    return { clientX: r.left + lay.tickX(tick + 0.5), clientY: r.top + row.y + row.h / 2 };
+  };
+  const ptr = (type, p, extra) => wrap.dispatchEvent(new w.PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, pointerId: 1, button: 0, buttons: 1, isPrimary: true }, p, extra || {})));
+  const key = (k, extra) => d.dispatchEvent(new w.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, extra || {})));
+  const tick = () => new Promise((r) => { w.requestAnimationFrame(() => r()); setTimeout(r, 40); });
+  const sig = (name) => store.doc.signals.find((s) => s.name === name);
+
+  ok('G1 starter document has 3 signals', store.doc.signals.length === 3);
+  ok('ruler and body rendered', d.querySelector('#ruler-wrap svg') && d.querySelector('#canvas-host svg'));
+
+  // AC-4.1 click flips one tick
+  const valid = sig('valid');
+  let p = at(valid.id, 4);
+  ptr('pointerdown', p); ptr('pointerup', p); await tick();
+  ok('AC-4.1 click flips a single tick', JSON.stringify(sig('valid').values) === JSON.stringify([[0, '0'], [4, '1'], [5, '0']]), JSON.stringify(sig('valid').values));
+  // drag paints, one undo step (AC-4.8)
+  const hist = store.history.size();
+  ptr('pointerdown', at(valid.id, 8));
+  for (let t = 8; t <= 12; t++) ptr('pointermove', at(valid.id, t));
+  ptr('pointerup', at(valid.id, 12)); await tick();
+  ok('AC-4.1 G2 drag paints a range', M.valueAt(sig('valid').values, 10) === '1' && M.valueAt(sig('valid').values, 13) === '0', JSON.stringify(sig('valid').values));
+  ok('AC-4.8 a drag is one undo step', store.history.size() === hist + 1);
+  // AC-4.5 drag an edge
+  const lay = app.layout;
+  const r0 = rect(), row = lay.rowOf(valid.id);
+  const ex = r0.left + lay.tickX(8), ey = r0.top + row.y + row.h / 2;
+  ptr('pointerdown', { clientX: ex, clientY: ey });
+  ptr('pointermove', { clientX: r0.left + lay.tickX(6), clientY: ey });
+  ptr('pointerup', { clientX: r0.left + lay.tickX(6), clientY: ey }); await tick();
+  ok('AC-4.5 edge drag moves the change', sig('valid').values.some((e) => e[0] === 6 && e[1] === '1'), JSON.stringify(sig('valid').values));
+  // undo / redo
+  key('z', { ctrlKey: true }); await tick();
+  ok('AC-9.1 undo', sig('valid').values.some((e) => e[0] === 8));
+  key('y', { ctrlKey: true }); await tick();
+  ok('AC-9.1 redo', sig('valid').values.some((e) => e[0] === 6));
+
+  // AC-4.2 key on hovered tick
+  ptr('pointermove', at(valid.id, 20)); key('x'); await tick();
+  ok('AC-4.2 key x sets hovered tick', M.valueAt(sig('valid').values, 20) === 'x' && M.valueAt(sig('valid').values, 21) === '0');
+
+  // AC-4.3 bus inline editor
+  const data = sig('data[7:0]');
+  wrap.dispatchEvent(new w.MouseEvent('dblclick', Object.assign({ bubbles: true }, at(data.id, 3))));
+  await tick();
+  let ed = d.querySelector('.bus-editor');
+  ok('AC-4.3 double-click opens the bus editor', !!ed);
+  if (ed) {
+    ed.value = '0xa5';
+    ed.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await tick();
+  }
+  ok('AC-4.3 value set from tick to next change', JSON.stringify(sig('data[7:0]').values) === JSON.stringify([[0, 'x'], [3, 'A5']]), JSON.stringify(sig('data[7:0]').values));
+  wrap.dispatchEvent(new w.MouseEvent('dblclick', Object.assign({ bubbles: true }, at(data.id, 7))));
+  await tick();
+  ed = d.querySelector('.bus-editor');
+  if (ed) { ed.value = '!A5'; ed.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await tick(); }
+  ok('AC-4.3 ! forces a new segment', sig('data[7:0]').values.some((e) => e[0] === 7 && e[1] === '!A5'), JSON.stringify(sig('data[7:0]').values));
+  wrap.dispatchEvent(new w.MouseEvent('dblclick', Object.assign({ bubbles: true }, at(data.id, 12))));
+  await tick();
+  ed = d.querySelector('.bus-editor');
+  if (ed) { ed.value = 'READ'; ed.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await tick(); }
+  ok('AC-4.4 non-numbers become labels', M.valueAt(sig('data[7:0]').values, 12) === 'READ');
+
+  // AC-3.5 paint on a clock asks to detach
+  const clk = sig('clk');
+  ptr('pointerdown', at(clk.id, 2)); ptr('pointerup', at(clk.id, 2)); await sleep(50);
+  const dlg = d.querySelector('dialog[open]');
+  ok('AC-3.5 painting a clock asks to detach', dlg && /Detach/.test(dlg.textContent));
+  if (dlg) [...dlg.querySelectorAll('button')].find((b) => b.textContent === 'Cancel').click();
+  await sleep(20);
+  ok('AC-3.5 No cancels', sig('clk').gen != null);
+
+  // AC-6.1 gap with G
+  ptr('pointermove', at(valid.id, 30)); key('g'); await tick();
+  ok('AC-6.1 US7 G adds a gap', store.doc.gaps.length === 1);
+  key('g'); await tick();
+  ok('AC-6.1 second gap at the same boundary is refused', store.doc.gaps.length === 1);
+
+  // AC-3.1/3.2 clock dialog
+  app.ui.selectedSignals = [];
+  key('c'); await sleep(30);
+  let cd = d.querySelector('dialog[open]');
+  ok('AC-3.1 clock dialog opens with a preview', cd && cd.querySelector('.preview svg'));
+  if (cd) {
+    const add = [...cd.querySelectorAll('button')].find((b) => b.textContent === 'Add');
+    add.click(); await tick();
+  }
+  const clk2 = store.doc.signals[store.doc.signals.length - 1];
+  const fit = TP.generators.gridFit(clk2.gen, store.doc.time);
+  ok('AC-3.2 100 MHz at 5 ns = 1 tick high / 1 tick low', clk2.kind === 'clock' && fit.initR === 1 && fit.otherR === 1, JSON.stringify(clk2.gen));
+
+  // AC-2.1/2.2 add signal dialog
+  key('n'); await sleep(30);
+  cd = d.querySelector('dialog[open]');
+  if (cd) {
+    const nm = cd.querySelector('input[type=text]');
+    nm.value = 'addr[31:0]'; nm.dispatchEvent(new w.Event('input', { bubbles: true }));
+    [...cd.querySelectorAll('button')].find((b) => b.textContent === 'Add').click(); await tick();
+  }
+  const addr = sig('addr[31:0]');
+  ok('AC-2.2 addr[31:0] gives a 32-bit bus', addr && addr.kind === 'bus' && addr.width === 32);
+
+  // select tool, copy/paste (AC-4.6)
+  key('s');
+  ptr('pointerdown', at(valid.id, 3));
+  ptr('pointermove', at(valid.id, 6));
+  ptr('pointerup', at(valid.id, 6)); await tick();
+  ok('AC-4.6 select tool makes a range', app.ui.selection && app.ui.selection.from === 3 && app.ui.selection.to === 7, JSON.stringify(app.ui.selection));
+  key('c', { ctrlKey: true });
+  ptr('pointermove', at(valid.id, 33)); key('v', { ctrlKey: true }); await tick();
+  ok('AC-4.6 paste at the hovered tick', M.valueAt(sig('valid').values, 34) === '1', JSON.stringify(sig('valid').values));
+  key('i', { ctrlKey: true }); await tick();
+  // the pasted range (33..37) is now selected: Ctrl+I inserts 4 ticks at 33, the gap at 31 stays
+  ok('AC-4.6 Ctrl+I inserts ticks before the selection', store.doc.time.ticks === 44 && store.doc.gaps[0].tick === 31 && M.valueAt(sig('valid').values, 38) === '1', store.doc.time.ticks + ' gap ' + store.doc.gaps[0].tick);
+  ptr('pointermove', at(valid.id, 2)); app.ui.selection = { signals: [valid.id], from: 1, to: 3 };
+  key('i', { ctrlKey: true }); await tick();
+  ok('AC-6.4 gaps move when ticks are inserted before them', store.doc.gaps[0].tick === 33, store.doc.gaps[0].tick);
+  key('i', { ctrlKey: true, shiftKey: true }); await tick();
+  ok('AC-4.6 Ctrl+Shift+I deletes ticks', store.doc.time.ticks === 44 && store.doc.gaps[0].tick === 31);
+  key('Escape'); key('p');
+
+  // AC-4.7 / AC-5.2: locked signals refuse edits; posedge snapping moves the change
+  store.apply('lock', (dd) => { dd.signals.find((x) => x.name === 'valid').props.locked = true; });
+  const before = JSON.stringify(sig('valid').values);
+  ptr('pointerdown', at(valid.id, 15)); ptr('pointerup', at(valid.id, 15)); await tick();
+  ok('AC-4.7 locked signal is not edited', JSON.stringify(sig('valid').values) === before);
+  store.apply('unlock+snap', (dd) => { const v = dd.signals.find((x) => x.name === 'valid'); v.props = { snap: 'posedge' }; });
+  // clk (initial 0, 1 tick phases) rises on odd ticks: painting at tick 16 snaps to 15 or 17 (tie -> earlier = 15)
+  ptr('pointermove', at(valid.id, 16));
+  ok('AC-5.2 ghost marker shown at the snap tick', !!app.ui.ghost && Math.abs(app.ui.ghost.x - app.layout.tickX(15)) < 0.5, app.ui.ghost && app.ui.ghost.x);
+  ptr('pointerdown', at(valid.id, 16)); ptr('pointerup', at(valid.id, 16)); await tick();
+  ok('AC-5.2 painted change snaps to a posedge', sig('valid').values.some((e) => e[0] === 15 && e[1] === '1') && M.valueAt(sig('valid').values, 17) !== '1', JSON.stringify(sig('valid').values));
+  ptr('pointerdown', at(valid.id, 22), { altKey: true }); ptr('pointerup', at(valid.id, 22), { altKey: true }); await tick();
+  ok('AC-5.2 Alt turns snapping off', sig('valid').values.some((e) => e[0] === 22), JSON.stringify(sig('valid').values));
+
+  // AC-7.2 analog points: click adds, drag moves
+  store.apply('add analog', (dd) => { dd.signals.push(M.createSignal(dd, { kind: 'analog', name: 'vout', analog: { min: 0, max: 1, unit: 'V', interp: 'linear', rowScale: 3 }, values: [[0, 0]] })); });
+  await tick();
+  const vo = sig('vout'), vrow = app.layout.rowOf(vo.id), vr = rect();
+  const px = vr.left + app.layout.tickX(6), py = vr.top + vrow.y + vrow.h / 2;
+  ptr('pointerdown', { clientX: px, clientY: py }); ptr('pointerup', { clientX: px, clientY: py }); await tick();
+  const pt = sig('vout').values.find((e) => e[0] === 6);
+  ok('AC-7.1 AC-7.2 R9 click adds an analog point at (tick, value)', pt && Math.abs(pt[1] - 0.5) < 0.05, JSON.stringify(sig('vout').values));
+  ptr('pointerdown', { clientX: px, clientY: py }); ptr('pointermove', { clientX: vr.left + app.layout.tickX(9), clientY: py }); ptr('pointerup', { clientX: vr.left + app.layout.tickX(9), clientY: py }); await tick();
+  ok('AC-7.2 dragging moves the point', sig('vout').values.some((e) => e[0] === 9) && !sig('vout').values.some((e) => e[0] === 6), JSON.stringify(sig('vout').values));
+  key('Delete'); await tick();
+  ok('AC-7.2 Delete removes the selected point', !sig('vout').values.some((e) => e[0] === 9));
+
+  // R10 analog equation through the +Clock dialog (Analog tab, shape = equation)
+  TP.dialogs.addClock(); await sleep(30);
+  let ad = d.querySelector('dialog[open]');
+  [...ad.querySelectorAll('[role=tab]')].find((b) => b.textContent === 'Analog').click();
+  const shapeSel = [...ad.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'expr'));
+  shapeSel.value = 'expr'; shapeSel.dispatchEvent(new w.Event('change'));
+  const exIn = ad.querySelector('input.mono');
+  exIn.value = 't < 50 ? 0 : 3.3*(1 - exp(-(t-50)/20))'; exIn.dispatchEvent(new w.Event('input'));
+  await sleep(20);
+  ok('R10 AC-7.5 equation preview renders', !!ad.querySelector('.preview svg path[stroke]'));
+  exIn.value = 't +* 2'; exIn.dispatchEvent(new w.Event('input')); await sleep(20);
+  ok('R10 bad equation shows the error with a column', /column/.test(ad.querySelector('.preview').textContent), ad.querySelector('.preview').textContent);
+  exIn.value = 't < 50 ? 0 : 3.3*(1 - exp(-(t-50)/20))'; exIn.dispatchEvent(new w.Event('input'));
+  [...ad.querySelectorAll('button')].find((b) => b.textContent === 'Add').click(); await tick();
+  const eq = store.doc.signals.find((x) => x.gen && x.gen.type === 'expr');
+  const eqPts = eq && M.valuesOf(eq, store.doc);
+  ok('F-AEXPR equation signal created with fitted range', eq && eq.analog.min <= 0 && eq.analog.max >= 3 && eqPts.length > 40 && eqPts.find((p) => p[0] === 0)[1] === 0, eq && JSON.stringify(eq.analog));
+  // edit the equation in the properties panel
+  app.ui.selectedSignals = [eq.id]; app.render(); await tick();
+  const pe = d.querySelector('[data-key="gen.expr"]');
+  pe.value = '2'; pe.dispatchEvent(new w.Event('change')); await tick();
+  ok('F-AEXPR AC-7.6 editing the equation updates the waveform', M.valuesOf(store.doc.signals.find((x) => x.id === eq.id), store.doc).every((p) => p[1] === 2));
+
+  // R11 CSV import through the Import dialog
+  TP.dialogs.importDialog({ csv: '# scope\ntime [ns], vout [V]\n0, 0\n25, 1.2\n50, 3.3\n400, 1\n', name: 'scope.csv' });
+  await sleep(30);
+  const idlg = d.querySelector('dialog[open]');
+  ok('R11 AC-7.7 CSV preview renders', !!idlg.querySelector('.preview svg'), idlg.textContent.slice(0, 200));
+  const ticksBefore = store.doc.time.ticks;
+  [...idlg.querySelectorAll('button')].find((b) => b.textContent === 'Import').click(); await tick();
+  const cs = store.doc.signals.filter((x) => x.name === 'vout').pop();
+  ok('F-ACSV CSV imported as an analog signal with header units', cs && cs.analog.unit === 'V' && cs.values.some((p) => p[0] === 5 && p[1] === 1.2), cs && JSON.stringify(cs.values));
+  ok('F-ACSV time range extended to fit the data', store.doc.time.ticks >= 80 && store.doc.time.ticks > ticksBefore, store.doc.time.ticks);
+
+  // painting inside a shaded region paints (regions do not capture paint clicks)
+  store.apply('region', (dd) => { dd.annotations.push({ id: 'aR', type: 'region', from: 24, to: 30, label: 'r' }); });
+  await sleep(100);
+  const regEl = d.querySelector('[data-ann="aR"] rect');
+  const rr = regEl.getBoundingClientRect(), vrow2 = app.layout.rowOf(valid.id);
+  const pv = { clientX: rr.left + app.layout.tickWidth * 1.5, clientY: rect().top + vrow2.y + 2 };
+  const target = d.elementFromPoint(pv.clientX, pv.clientY);
+  const beforeR = JSON.stringify(sig('valid').values);
+  target.dispatchEvent(new w.PointerEvent('pointerdown', Object.assign({ bubbles: true, pointerId: 1, button: 0, buttons: 1 }, pv)));
+  wrap.dispatchEvent(new w.PointerEvent('pointerup', Object.assign({ bubbles: true, pointerId: 1, button: 0 }, pv))); await tick();
+  ok('F-ANN paint tool paints through a region', JSON.stringify(sig('valid').values) !== beforeR && app.ui.selectedAnn !== 'aR', target && target.tagName);
+  store.apply('rm region', (dd) => { dd.annotations = dd.annotations.filter((x) => x.id !== 'aR'); });
+
+  // diagram text size and interface size
+  const rh0 = app.layout.rowOf(valid.id).h;
+  key('=', { altKey: true, code: 'Equal' }); await tick();
+  ok('F-TEXT Alt+= enlarges diagram text and rows', store.doc.view.fontScale === 1.15 && app.layout.rowOf(valid.id).h > rh0 && d.getElementById('text-label').textContent === '115%', store.doc.view.fontScale);
+  ok('F-TEXT bus values and names use the larger font', d.querySelector('#canvas-host text[font-size="13.8"]') && d.getElementById('names').style.fontSize === '14.95px', d.getElementById('names').style.fontSize);
+  const exSvg = TP.imageExport.svgString(TP.imageExport.svgFor(store.doc, {}));
+  ok('F-TEXT exports use the text size', /font-size="13.8"/.test(exSvg));
+  key('-', { altKey: true, code: 'Minus' }); await tick();
+  ok('F-TEXT Alt+- goes back', store.doc.view.fontScale === 1);
+  app.setUiScale(1.25); await tick();
+  ok('F-UISIZE interface size scales the toolbar', w.getComputedStyle(d.getElementById('toolbar')).zoom === '1.25' && w.getComputedStyle(d.getElementById('canvas-wrap')).zoom === '1');
+  app.setUiScale(1); await tick();
+
+  // §11: a failing action leaves the document unchanged and shows a message (NFR-5, NFR-8)
+  const snap0 = JSON.stringify(store.doc);
+  const res = store.apply('broken', (dd) => { dd.signals = []; throw new Error('boom'); });
+  await tick();
+  ok('NFR-5 NFR-8 failed action leaves the document unchanged', !res.ok && JSON.stringify(store.doc) === snap0 && /boom/.test(d.getElementById('toasts').textContent));
+
+  // rename by double-click on the name (two clicks, second with detail 2)
+  const nameRow = () => d.querySelector('#names .name-row[data-id="' + valid.id + '"]');
+  nameRow().dispatchEvent(new w.MouseEvent('click', { bubbles: true, detail: 1 }));
+  nameRow().dispatchEvent(new w.MouseEvent('click', { bubbles: true, detail: 2 }));
+  const rn = nameRow().querySelector('input');
+  if (rn) { rn.value = 'valid_q'; rn.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await tick(); }
+  ok('§6 rename by double-clicking the name', !!sig('valid_q'));
+  if (sig('valid_q')) store.apply('rename back', (dd) => { dd.signals.find((x) => x.name === 'valid_q').name = 'valid'; });
+  await tick();
+
+  // timebar (AC-1.1, AC-1.2)
+  const end = d.getElementById('tb-end');
+  end.value = '100'; end.dispatchEvent(new w.Event('change')); await tick();
+  ok('AC-1.1 end sets ticks', store.doc.time.ticks === 20);
+  end.value = '-5'; end.dispatchEvent(new w.Event('change')); await sleep(80);
+  ok('AC-1.2 invalid end refused', store.doc.time.ticks === 20 && end.value === '100', end.value);
+
+  // exports
+  const svg = TP.imageExport.svgString(TP.imageExport.svgFor(store.doc, { include: {} }));
+  ok('SVG export', svg.includes('<svg') && svg.length > 1000);
+  const r = TP.imageExport.svgFor(store.doc, {});
+  let blob = null;
+  try { blob = await TP.imageExport.rasterize(TP.imageExport.svgString(r), r.width, r.height, 2, 'image/png'); } catch (e) { ok('PNG export', false, e.message); }
+  if (blob) ok('US1 PNG export (2x)', blob.size > 1000 && blob.type === 'image/png', blob.size);
+  try { const j = await TP.imageExport.rasterize(TP.imageExport.svgString(r), r.width, r.height, 1, 'image/jpeg', '#fff'); ok('JPG export', j.size > 500 && j.type === 'image/jpeg'); } catch (e) { ok('JPG export', false, e.message); }
+
+  // vector PDF with selectable text (AC-10.3)
+  try {
+    const pdfDoc = await TP.imageExport.buildPdf(TP.imageExport.svgFor(store.doc, {}), { pdfPage: 'fit' });
+    if (!pdfDoc) ok('AC-10.3 PDF export (jsPDF present)', false, 'jsPDF not loaded');
+    else {
+      const bytes = new Uint8Array(pdfDoc.output('arraybuffer'));
+      const txt = new TextDecoder('latin1').decode(bytes);
+      ok('AC-10.3 vector PDF with text objects', txt.startsWith('%PDF') && /BT[\s\S]*Tj/.test(txt) && /\/Font/.test(txt), bytes.length + ' bytes');
+    }
+  } catch (e) { ok('AC-10.3 vector PDF', false, e.message); }
+
+  // big diagram PNG under 3 s (AC-10.2)
+  const big = M.createDocument({ time: { unit: 'ns', start: 0, step: 1, ticks: 500 } });
+  for (let i = 0; i < 100; i++) big.signals.push(M.createSignal(big, { kind: i % 3 ? 'bit' : 'bus', values: Array.from({ length: 50 }, (_, k) => [k * 10, i % 3 ? String(k % 2) : 'D' + k]) }));
+  M.normalize(big);
+  const t0 = performance.now();
+  const rb = TP.imageExport.svgFor(big, {});
+  const bb = await TP.imageExport.rasterize(TP.imageExport.svgString(rb), rb.width, rb.height, 2, 'image/png');
+  const ms = performance.now() - t0;
+  ok('AC-10.2 100x500 PNG at 2x under 3 s', bb.size > 0 && ms < 3000, Math.round(ms) + ' ms');
+
+  // screen render performance (§3.4)
+  const perf = M.createDocument({ time: { unit: 'ns', start: 0, step: 1, ticks: 2000 } });
+  for (let i = 0; i < 100; i++) perf.signals.push(M.createSignal(perf, { kind: i % 2 ? 'bit' : 'bus', values: Array.from({ length: 200 }, (_, k) => [k * 10, i % 2 ? String(k % 2) : 'V' + k]) }));
+  store.load(M.normalize(perf));
+  await tick(); await tick();
+  const t1 = performance.now();
+  app.render();
+  const rms = performance.now() - t1;
+  ok('§3.4 100 signals x 2000 ticks full render', rms < 400, Math.round(rms) + ' ms (target 100 ms on a laptop)');
+
+  // open a WaveDrom file through the same path as drag and drop (AC-8.4)
+  app.openText("{signal:[{name:'clk',wave:'p....'},{name:'d',wave:'x=.=x',data:['a','b']}]}", 'x.json');
+  await tick();
+  ok('AC-8.4 WaveDrom JSON detected and opened', store.doc.signals.length === 2 && store.doc.signals[0].kind === 'clock');
+
+  ok('no uncaught errors', !w.__errors || !w.__errors.length, w.__errors && w.__errors.join('; '));
+  document.getElementById('result').textContent = JSON.stringify({ passed: results.filter((x) => x.pass).length, failed: results.filter((x) => !x.pass).length, results }, null, 1);
+}
+main().catch((e) => { document.getElementById('result').textContent = JSON.stringify({ crashed: String(e && e.stack || e), results }); });
+</script>
+</body></html>

@@ -1,0 +1,22 @@
+{
+  "format": "timingpad",
+  "version": 1,
+  "meta": { "title": "Valid/Ready handshake" },
+  "time": { "unit": "ns", "start": 0, "step": 5, "ticks": 16 },
+  "signals": [
+    { "id": "s1", "name": "clk", "kind": "clock", "width": 1, "color": "#222222",
+      "gen": { "type": "clock", "period": 10, "periodUnit": "ns", "duty": 0.5, "initial": "1", "phase": 0, "startTick": 0, "stopTick": null, "idle": "0" },
+      "props": { "edgeArrows": "posedge" }, "values": [] },
+    { "id": "s2", "name": "valid", "kind": "bit", "width": 1, "color": "#2a6fdb",
+      "props": { "snap": "posedge", "snapRef": "s1", "delay": 0.3 },
+      "values": [[0, "0"], [4, "1"], [10, "0"]] },
+    { "id": "s3", "name": "ready", "kind": "bit", "width": 1, "color": "#27ae60",
+      "values": [[0, "0"], [8, "1"], [10, "0"]] },
+    { "id": "s4", "name": "data", "kind": "bus", "width": 8, "radix": "hex", "color": "#8e44ad",
+      "values": [[0, "x"], [4, "A5"], [10, "x"]] }
+  ],
+  "groups": [],
+  "gaps": [ { "id": "g1", "tick": 12, "span": 100, "label": "idle" } ],
+  "annotations": [],
+  "view": { "tickWidth": 24, "rowHeight": 28, "showGrid": true, "showTimeAxis": true, "theme": "light" }
+}

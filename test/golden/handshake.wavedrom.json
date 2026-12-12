@@ -1,0 +1,9 @@
+{
+  "signal": [
+    { "name": "clk",   "wave": "101010101010|010" },
+    { "name": "valid", "wave": "0...1.....0.|..." },
+    { "name": "ready", "wave": "0.......1.0.|..." },
+    { "name": "data",  "wave": "x...=.....x.|...", "data": ["A5"] }
+  ],
+  "head": { "text": "Valid/Ready handshake" }
+}

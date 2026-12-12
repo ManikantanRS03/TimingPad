@@ -1,0 +1,15 @@
+{
+  "name": "timingpad",
+  "version": "1.0.0",
+  "description": "Light, interactive timing diagram editor in a single HTML page. Exports WaveDrom JSON, VCD, SVG, PNG, JPG and PDF.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/unit/",
+    "trace": "node tools/trace.mjs --check",
+    "bundle": "node tools/bundle.mjs",
+    "e2e": "sh tools/e2e.sh",
+    "perf": "sh tools/perf.sh"
+  },
+  "engines": { "node": ">=20" }
+}

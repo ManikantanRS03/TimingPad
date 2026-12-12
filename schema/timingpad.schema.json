@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://timingpad.local/schema/timingpad.schema.json",
+  "title": "TimingPad document",
+  "type": "object",
+  "required": ["format", "version", "time", "signals"],
+  "properties": {
+    "format": { "const": "timingpad" },
+    "version": { "type": "integer", "minimum": 1 },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "created": { "type": "string" },
+        "modified": { "type": "string" }
+      }
+    },
+    "time": {
+      "type": "object",
+      "required": ["unit", "start", "step", "ticks"],
+      "properties": {
+        "unit": { "enum": ["fs", "ps", "ns", "us", "ms", "s"] },
+        "start": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "ticks": { "type": "integer", "minimum": 1, "maximum": 100000 }
+      }
+    },
+    "signals": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/signal" } },
+    "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } },
+    "gaps": { "type": "array", "items": { "$ref": "#/$defs/gap" } },
+    "annotations": { "type": "array", "items": { "$ref": "#/$defs/annotation" } },
+    "view": {
+      "type": "object",
+      "properties": {
+        "tickWidth": { "type": "number", "minimum": 1 },
+        "rowHeight": { "type": "number", "minimum": 8 },
+        "gapWidth": { "type": "number", "minimum": 0 },
+        "showGrid": { "type": "boolean" },
+        "showTimeAxis": { "type": "boolean" },
+        "theme": { "enum": ["light", "dark"] },
+        "fontScale": { "type": "number", "minimum": 0.5, "maximum": 3 }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "signal": {
+      "type": "object",
+      "required": ["id", "name", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "kind": { "enum": ["bit", "bus", "clock", "analog", "spacer"] },
+        "width": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+        "radix": { "enum": ["bin", "oct", "dec", "hex", "sdec", "ascii", "label"] },
+        "group": { "type": ["string", "null"] },
+        "props": { "type": "object" },
+        "gen": { "type": ["object", "null"], "properties": { "type": { "type": "string" } } },
+        "values": { "type": "array", "items": { "$ref": "#/$defs/valueEntry" } },
+        "labels": { "type": "object" },
+        "enum": { "type": ["object", "null"] },
+        "analog": {
+          "type": "object",
+          "properties": {
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "unit": { "type": "string" },
+            "interp": { "enum": ["linear", "step", "smooth"] },
+            "rowScale": { "type": "number", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "valueEntry": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        { "type": "number", "minimum": 0 },
+        { "type": ["string", "number"] }
+      ]
+    },
+    "group": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "collapsed": { "type": "boolean" },
+        "color": { "type": ["string", "null"] }
+      }
+    },
+    "gap": {
+      "type": "object",
+      "required": ["id", "tick"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "tick": { "type": "integer", "minimum": 1 },
+        "span": { "type": "integer", "minimum": 0 },
+        "label": { "type": "string" }
+      }
+    },
+    "annotation": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "enum": ["node", "arrow", "marker", "text", "region"] },
+        "signal": { "type": "string" },
+        "tick": { "type": "number" },
+        "name": { "type": "string" },
+        "from": { "type": ["string", "number"] },
+        "to": { "type": ["string", "number"] },
+        "style": { "enum": ["straight", "spline", "bracket"] },
+        "label": { "type": "string" },
+        "text": { "type": "string" },
+        "color": { "type": "string" }
+      }
+    }
+  }
+}
